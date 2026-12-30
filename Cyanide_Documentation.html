@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cyanide Documentation</title>
+<style>
+:root { color-scheme: light dark; --bg:#fff; --fg:#202938; --muted:#5d6878; --panel:#f3f5f8; --line:#dce1e8; --accent:#315b91; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#11151c; --fg:#e8edf5; --muted:#aab4c2; --panel:#1b222d; --line:#354050; --accent:#9abcf0; }
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+main { max-width:900px; margin:0 auto; padding:32px 22px 64px; }
+header { margin-bottom:34px; padding-bottom:18px; border-bottom:1px solid var(--line); }
+header h1 { font-size:2rem; margin:0 0 4px; }
+header p { color:var(--muted); margin:0; }
+section { margin:0 0 48px; }
+section > h1 { font-size:1.65rem; line-height:1.25; margin:0 0 20px; }
+h2 { font-size:1.15rem; margin:28px 0 8px; color:var(--accent); }
+p { margin:8px 0 12px; }
+ul,ol { padding-left:24px; }
+li { margin:5px 0; }
+pre { overflow:auto; padding:16px; border-radius:10px; background:var(--panel); border:1px solid var(--line); font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace; }
+code { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:.92em; }
+p code, li code { background:var(--panel); padding:2px 4px; border-radius:4px; }
+.table-wrap { overflow-x:auto; margin:12px 0 18px; }
+table { width:100%; border-collapse:collapse; font-size:.92rem; }
+th,td { text-align:left; vertical-align:top; border:1px solid var(--line); padding:9px 11px; }
+th { background:var(--panel); }
+@media print { body { color:#111; background:#fff; } main { max-width:none; padding:0; } section { break-inside:auto; } pre,table { break-inside:avoid; } }
+</style>
+</head>
+<body>
+<main>
+<header><h1>Cyanide Documentation</h1><p>JavaScript Tweaks &amp; Repository Setup</p></header>
+<section><h1>Cyanide — Build a JS Tweak</h1>
+<p>JavaScript tweaks are plain <code>.js</code> files executed inside JavaScriptCore through Cyanide's RemoteCall bridge. The JavaScript engine was contributed by <b>@MinePlayer16</b>.</p>
+<h2>Writing a tweak</h2>
+<p>Wrap your script in an immediately invoked function expression (IIFE):</p>
+<pre><code>(() =&gt; {
+    log("Hello from my tweak!");
+
+    var app = r_msg2(
+        r_class("UIApplication"),
+        "sharedApplication"
+    );
+
+    var win = r_msg2(app, "keyWindow");
+
+    // Your tweak code
+})();</code></pre>
+<ul><li>Use <code>log()</code> to print messages to Cyanide's Log tab.</li><li>Use <code>r_msg2()</code> to send Objective-C messages.</li><li>Use <code>r_msg2_main()</code> for UIKit operations that must run on the main thread.</li><li>64-bit pointers are represented as hexadecimal strings, such as <code>"0x105f2a000"</code>.</li></ul>
+<h2>Parameter declarations</h2>
+<p>Cyanide parses <code>@param</code> comments and automatically generates native Settings controls.</p>
+<pre><code>// @param: type | varName | Label | default | range</code></pre>
+<div class='table-wrap'><table><thead><tr><th>Type</th><th>Description</th><th>Example</th></tr></thead><tbody><tr><td>switch</td><td>Boolean toggle</td><td>// @param: switch | enabled | Enable Tweak | true</td></tr><tr><td>text</td><td>Text field</td><td>// @param: text | label | Custom Text | Hello</td></tr><tr><td>color</td><td>Hex color picker</td><td>// @param: color | tint | Tint Color | #00FFCC</td></tr><tr><td>slider</td><td>Numeric slider</td><td>// @param: slider | radius | Blur | 5.0 | 0.0-10.0</td></tr></tbody></table></div>
+<p>Defaults automatically populate on first installation. Sliders display a <code>(Def)</code> indicator when their value matches the declared default.</p>
+<h2>RemoteCall API</h2>
+<div class='table-wrap'><table><thead><tr><th>Function</th><th>Description</th></tr></thead><tbody><tr><td>log(message)</td><td>Prints to Cyanide's log console.</td></tr><tr><td>r_class(name)</td><td>Gets an Objective-C class pointer.</td></tr><tr><td>r_sel(name)</td><td>Converts a string into a native SEL.</td></tr><tr><td>r_nsstr(string)</td><td>Allocates an NSString in SpringBoard.</td></tr><tr><td>r_msg2(target, selector, a1…a4)</td><td>Sends an Objective-C message with up to four arguments.</td></tr><tr><td>r_msg2_main(target, selector, a1…a4)</td><td>Sends an Objective-C message on the main thread.</td></tr><tr><td>r_responds(target, selector)</td><td>Checks whether an object responds to a selector.</td></tr></tbody></table></div>
+<h2>Advanced API and memory</h2>
+<div class='table-wrap'><table><thead><tr><th>Function</th><th>Description</th></tr></thead><tbody><tr><td>r_is_objc_ptr(ptr)</td><td>Validates an Objective-C pointer.</td></tr><tr><td>r_alloc_str(str) / r_free(ptr)</td><td>Allocates or frees a C string in the target process.</td></tr><tr><td>r_cfstr(str)</td><td>Allocates a CFString; release it with CFRelease.</td></tr><tr><td>r_ivar_value(target, name)</td><td>Reads an instance variable directly.</td></tr><tr><td>r_dlsym_call(timeout, symbol, a1…a8)</td><td>Calls a C function by symbol name.</td></tr><tr><td>r_msg2_main_struct_ret_rect(target, sel)</td><td>Returns a CGRect as a JavaScript object.</td></tr><tr><td>r_msg2_main_raw_double(target, sel, d1, d2, d3)</td><td>Passes up to three doubles by value.</td></tr><tr><td>remote_read(addr, size)</td><td>Reads raw memory into a JavaScript byte array.</td></tr><tr><td>remote_write(addr, array)</td><td>Writes raw memory using a JavaScript byte array.</td></tr></tbody></table></div>
+<p>CGRect return values have the form <code>{x, y, w, h}</code>.</p>
+<h2>Reading parameters</h2>
+<p>QuickLoader scripts can retrieve declared parameters at runtime:</p>
+<pre><code>r_pref_num("blurRadius");    // float
+r_pref_bool("enableBlur");   // boolean
+r_pref_str("tintColor");     // string</code></pre>
+<p>RepoTweaks scripts receive their parameters as pre-injected global variables instead.</p>
+<h2>Timers</h2>
+<p>Standard JavaScript timer functions are mapped to GCD background queues:</p>
+<pre><code>var interval = setInterval(() =&gt; {
+    log("Running...");
+}, 1000);
+
+clearInterval(interval);</code></pre>
+<ul><li><code>setInterval(fn, ms)</code></li><li><code>clearInterval(id)</code></li><li><code>setTimeout(fn, ms)</code></li><li><code>clearTimeout(id)</code></li></ul>
+<p>All active timers are automatically cancelled when a tweak is disabled or Cyanide performs cleanup.</p>
+<h2>Color allocation example</h2>
+<p>Because 64-bit IPC cannot directly pass CGFloat arrays, colors can be allocated through CIColor:</p>
+<pre><code>var hex = "#00FFCC".replace("#", "");
+
+var r = parseInt(hex.substring(0, 2), 16) / 255;
+var g = parseInt(hex.substring(2, 4), 16) / 255;
+var b = parseInt(hex.substring(4, 6), 16) / 255;
+
+var str = r_nsstr(r + " " + g + " " + b + " 1.0");
+
+var ci = r_msg2(
+    r_class("CIColor"),
+    "colorWithString:",
+    str
+);
+
+var ui = r_msg2(
+    r_class("UIColor"),
+    "colorWithCIColor:",
+    ci
+);
+
+r_msg2_main(view, "setBackgroundColor:", ui);
+
+r_msg2(str, "release");</code></pre>
+<h2>Tips and safety</h2>
+<ul><li>Always use <code>r_msg2_main()</code> for view manipulation.</li><li>Avoid using <code>r_msg2()</code> for UIKit operations from background threads.</li><li>Release <code>r_nsstr()</code> allocations to avoid leaking memory.</li><li>Use <code>r_responds()</code> to check selectors before calling them.</li><li>Test locally with QuickLoader before publishing.</li><li>Only execute scripts you trust. JavaScript tweaks have full RemoteCall access.</li></ul>
+</section>
+<section><h1>Cyanide — Set Up a Tweak Repository</h1>
+<p>Cyanide supports HTTPS JSON repositories for distributing JavaScript tweaks. You can host a repository using GitHub Pages or another static HTTPS file host. No server-side code is required.</p>
+<h2>Repository JSON format</h2>
+<p>Create a JSON file such as <code>tweaks.json</code>:</p>
+<pre><code>{
+  "repoName": "My Repo",
+  "author": "yourname",
+  "tweaks": [
+    {
+      "id": "my.tweak.id",
+      "name": "My Tweak",
+      "description": "What it does",
+      "version": "1.0.0",
+      "symbol": "sparkle",
+      "author": "tweakauthor",
+      "scriptURL": "https://example.com/tweak.js"
+    }
+  ]
+}</code></pre>
+<h2>Required fields</h2>
+<div class='table-wrap'><table><thead><tr><th>Field</th><th>Description</th></tr></thead><tbody><tr><td>repoName</td><td>Repository display name.</td></tr><tr><td>author</td><td>Repository author or handle.</td></tr><tr><td>tweaks[].id</td><td>Unique identifier for each tweak.</td></tr><tr><td>tweaks[].name</td><td>Tweak display name.</td></tr><tr><td>tweaks[].description</td><td>Short description shown in the package list.</td></tr><tr><td>tweaks[].version</td><td>Semantic version used for update detection.</td></tr><tr><td>tweaks[].scriptURL</td><td>HTTPS URL pointing to the JavaScript file.</td></tr></tbody></table></div>
+<h2>Optional fields</h2>
+<p><b>tweaks[].symbol</b> — An SF Symbol name used as the tweak icon. Examples include <code>paintpalette.fill</code>, <code>wind</code>, and <code>sparkle</code>. If omitted, a generic package icon is used.</p>
+<p><b>tweaks[].author</b> — Overrides the repository-level author for an individual tweak. Useful when a repository contains tweaks from multiple developers.</p>
+<p>Custom icon images are not currently supported.</p>
+<h2>Hosting with GitHub Pages</h2>
+<ol><li>Create a public GitHub repository.</li><li>Add your <code>.js</code> tweak files.</li><li>Create a JSON index file, such as <code>tweaks.json</code>.</li><li>Point each <code>scriptURL</code> to the corresponding hosted JavaScript file.</li><li>Open repository Settings, then Pages.</li><li>Enable GitHub Pages using the <code>main</code> branch and root folder.</li><li>Share your repository JSON URL.</li></ol>
+<pre><code>https://yourname.github.io/repo/tweaks.json</code></pre>
+<p>Example script URL: <code>https://yourname.github.io/repo/tweak.js</code>. Users can paste the JSON URL into Cyanide's Sources tab.</p>
+<h2>Updating tweaks</h2>
+<ol><li>Update the existing <code>.js</code> file.</li><li>Increase the corresponding <code>version</code> in your JSON.</li><li>Commit and push your changes.</li></ol>
+<p>Cyanide checks for updates every few hours. When a repository version is newer than the installed version, the Sources tab displays an update badge. Users can tap the tweak to reinstall its latest version.</p>
+<h2>Hosting multiple tweaks</h2>
+<pre><code>{
+  "repoName": "My Repo",
+  "author": "yourname",
+  "tweaks": [
+    {
+      "id": "me.hidedock",
+      "name": "Hide Dock",
+      "description": "Hides the dock.",
+      "version": "1.0.0",
+      "scriptURL": "https://example.com/hidedock.js"
+    },
+    {
+      "id": "me.colordock",
+      "name": "Color Dock",
+      "description": "Changes the dock color.",
+      "version": "1.0.0",
+      "scriptURL": "https://example.com/colordock.js"
+    },
+    {
+      "id": "me.searchpill",
+      "name": "Search Pill",
+      "description": "Customizes the search pill.",
+      "version": "1.0.0",
+      "scriptURL": "https://example.com/searchpill.js"
+    }
+  ]
+}</code></pre>
+<p>Each tweak needs its own unique ID and script URL. All entries share the repository's <code>repoName</code> and <code>author</code>, unless an individual author is specified.</p>
+<h2>Repository tips</h2>
+<ul><li>Use descriptive IDs such as <code>yourname.tweakname</code> to avoid collisions.</li><li>Keep descriptions short because they appear in the package list.</li><li>Increase the version every time you publish an update.</li><li>Test scripts locally with QuickLoader before adding them to your repository.</li><li>HTTPS is required. Cyanide rejects HTTP URLs.</li></ul>
+</section>
+</main>
+</body>
+</html>
