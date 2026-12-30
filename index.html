@@ -61,6 +61,7 @@ th { background:var(--panel); }
 <h2>Advanced API and memory</h2>
 <div class='table-wrap'><table><thead><tr><th>Function</th><th>Description</th></tr></thead><tbody><tr><td>r_is_objc_ptr(ptr)</td><td>Validates an Objective-C pointer.</td></tr><tr><td>r_alloc_str(str) / r_free(ptr)</td><td>Allocates or frees a C string in the target process.</td></tr><tr><td>r_cfstr(str)</td><td>Allocates a CFString; release it with CFRelease.</td></tr><tr><td>r_ivar_value(target, name)</td><td>Reads an instance variable directly.</td></tr><tr><td>r_dlsym_call(timeout, symbol, a1…a8)</td><td>Calls a C function by symbol name.</td></tr><tr><td>r_msg2_main_struct_ret_rect(target, sel)</td><td>Returns a CGRect as a JavaScript object.</td></tr><tr><td>r_msg2_main_raw_double(target, sel, d1, d2, d3)</td><td>Passes up to three doubles by value.</td></tr><tr><td>remote_read(addr, size)</td><td>Reads raw memory into a JavaScript byte array.</td></tr><tr><td>remote_write(addr, array)</td><td>Writes raw memory using a JavaScript byte array.</td></tr></tbody></table></div>
 <p>CGRect return values have the form <code>{x, y, w, h}</code>.</p>
+<p><b>Runtime availability:</b> The advanced entries above are documented bridge interfaces, but this documentation page does not implement or verify the RemoteCall bridge itself. Availability can differ between Cyanide builds and loaders. Check that a function is actually exposed in the running JavaScript context before calling it; for example, an unavailable global such as <code>r_is_objc_ptr</code> will raise a “can't find variable” error.</p>
 <h2>Reading parameters</h2>
 <p>QuickLoader scripts can retrieve declared parameters at runtime:</p>
 <pre><code>r_pref_num("blurRadius");    // float
@@ -98,6 +99,7 @@ var ui = r_msg2(
     ci
 );
 
+// Replace this with a valid UIView pointer obtained by your tweak.
 r_msg2_main(view, "setBackgroundColor:", ui);
 
 r_msg2(str, "release");</code></pre>
